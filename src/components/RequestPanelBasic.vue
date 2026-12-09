@@ -11,6 +11,7 @@
       :rows="1"
       variant="underlined"
       @focus="onFocus"
+      @keydown="onKeydown"
     />
     <VRow>
       <VCol cols="12" md="6">
@@ -48,6 +49,7 @@
           auto-grow
           hide-details
           @focus="onFocus"
+          @keydown="onKeydown"
         />
       </VCol>
       <VCol cols="12" md="6">
@@ -92,6 +94,7 @@
                 variant="underlined"
                 hide-details
                 @focus="onFocus"
+                @keydown="onKeydown"
               />
               <VBtn
                 :icon="mdiClose"
@@ -140,7 +143,7 @@ export default defineComponent({
       required: true,
     },
   },
-  emits: ['update:modelValue', 'focus'],
+  emits: ['update:modelValue', 'focus', 'execute'],
   setup(props, { emit }) {
     const request = reactive(props.modelValue)
     watch(
@@ -205,6 +208,26 @@ export default defineComponent({
       emit('focus', event)
     }
 
+    // Enter executes the request; Shift + Enter inserts a newline.
+    const onKeydown = (event: KeyboardEvent) => {
+      if (
+        event.key !== 'Enter' ||
+        event.shiftKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.isComposing ||
+        event.keyCode === 229
+      ) {
+        return
+      }
+
+      // v-disable-prevent-default replaces event.preventDefault with a no-op,
+      // so call the original to stop the newline from being inserted.
+      Event.prototype.preventDefault.call(event)
+      emit('execute')
+    }
+
     /* Misc */
     const focus = () => {
       urlInput.value!.$el.getElementsByTagName('textarea')[0].focus()
@@ -231,6 +254,7 @@ export default defineComponent({
       deleteHeader,
 
       onFocus,
+      onKeydown,
 
       focus,
     }

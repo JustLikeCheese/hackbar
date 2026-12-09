@@ -65,6 +65,7 @@
         ref="requestPanel"
         v-model="request"
         @focus="onFocus"
+        @execute="execute"
       />
       <RequestPanelRaw
         v-else

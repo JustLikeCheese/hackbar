@@ -120,6 +120,9 @@ Available on [Chrome Web Store](https://chrome.google.com/webstore/detail/hackba
 | Execute     | `Alt + X` |
 | Mode        | `Alt + M` |
 
+In Basic mode, pressing `Enter` in the URL, Body or header value field
+executes the request. Use `Shift + Enter` to insert a newline.
+
 ## Request Editing
 
 ### Basic mode
