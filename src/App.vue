@@ -73,6 +73,7 @@
         v-model="request"
         :response="response"
         @focus="onFocus"
+        @execute="execute"
         @render="onRenderRequested"
       />
     </VMain>

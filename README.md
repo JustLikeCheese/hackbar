@@ -120,8 +120,32 @@ Available on [Chrome Web Store](https://chrome.google.com/webstore/detail/hackba
 | Execute     | `Alt + X` |
 | Mode        | `Alt + M` |
 
-In Basic mode, pressing `Enter` in the URL, Body or header value field
-executes the request. Use `Shift + Enter` to insert a newline.
+In Basic mode, pressing `Enter` in the Base URL, Params, Body or header value
+field executes the request, like the `Send` button next to the URL. Use
+`Shift + Enter` to insert a newline. In Raw mode, use `Ctrl + Enter`.
+
+The URL is edited as **Base URL** and **Params** (the query string). Typing `?`
+in Base URL moves to Params, and pasting a full URL into Base URL fills both.
+
+### Editing like VS Code
+
+Text fields follow VS Code's editing behaviour (ported from its word
+operations, no editor library is bundled):
+
+| Description               | Shortcut                                          |
+| ------------------------- | ------------------------------------------------- |
+| Select word               | Double-click (no trailing space)                  |
+| Delete word left / right  | `Ctrl + Backspace` / `Ctrl + Delete`              |
+| Move by word              | `Ctrl + Left` / `Ctrl + Right`, `Shift` selects   |
+| Wrap the selection        | Type `"` `'` `` ` `` `(` `[` `{` over a selection |
+| Move line up / down       | `Alt + Up` / `Alt + Down`                         |
+| Copy line up / down       | `Shift + Alt + Up` / `Shift + Alt + Down`         |
+| Delete line               | `Ctrl + Shift + K`                                |
+| Select line               | `Ctrl + L`                                        |
+| Copy / cut the whole line | `Ctrl + C` / `Ctrl + X` with nothing selected     |
+
+Quotes and brackets are not closed automatically when nothing is selected, so
+payloads such as `id=1'` are typed as is.
 
 ## Request Editing
 

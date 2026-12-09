@@ -14,6 +14,7 @@
           <VTextField
             v-model="rawRequest.host"
             v-disable-prevent-default.keydown
+            v-vscode-editing
             class="pl-2 monospaced"
             label="Host"
             placeholder="example.com, example.com:8443, etc."
@@ -21,6 +22,7 @@
             hide-details
             @blur="onBlur"
             @focus="onFocus"
+            @keydown="onHostKeydown"
           />
         </div>
       </VCol>
@@ -49,6 +51,7 @@
           ref="rawRequestInput"
           v-model="rawRequest.content"
           v-disable-prevent-default.keydown
+          v-vscode-editing
           class="monospaced"
           :hint="
             isChrome
@@ -68,6 +71,7 @@
           auto-grow
           @blur="onBlur"
           @focus="onFocus"
+          @keydown="onRequestKeydown"
         />
       </VCol>
       <VCol cols="12" md="6">
@@ -117,7 +121,7 @@ export default defineComponent({
       required: true,
     },
   },
-  emits: ['update:modelValue', 'focus', 'render'],
+  emits: ['update:modelValue', 'focus', 'render', 'execute'],
   setup(props, { emit }) {
     const request = reactive(props.modelValue)
     watch(
@@ -296,6 +300,29 @@ export default defineComponent({
       emit('focus', event)
     }
 
+    const isPlainEnter = (event: KeyboardEvent) =>
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !event.altKey &&
+      !event.isComposing &&
+      event.keyCode !== 229
+
+    // Enter in Host executes the request
+    const onHostKeydown = (event: KeyboardEvent) => {
+      if (isPlainEnter(event) && !event.ctrlKey && !event.metaKey) {
+        Event.prototype.preventDefault.call(event)
+        emit('execute')
+      }
+    }
+
+    // Ctrl + Enter in Request executes the request; Enter is a newline
+    const onRequestKeydown = (event: KeyboardEvent) => {
+      if (isPlainEnter(event) && (event.ctrlKey || event.metaKey)) {
+        Event.prototype.preventDefault.call(event)
+        emit('execute')
+      }
+    }
+
     /* Misc */
     const focus = () => {
       nextTick(() => {
@@ -322,6 +349,8 @@ export default defineComponent({
 
       onFocus,
       onBlur,
+      onHostKeydown,
+      onRequestKeydown,
 
       focus,
 

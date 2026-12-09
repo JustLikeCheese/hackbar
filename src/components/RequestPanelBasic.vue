@@ -1,18 +1,46 @@
 <template>
   <VContainer fluid>
-    <VTextarea
-      ref="urlInput"
-      v-model="request.url"
-      v-disable-prevent-default.keydown
-      auto-grow
-      class="pb-3 monospaced"
-      hide-details
-      label="URL"
-      :rows="1"
-      variant="underlined"
-      @focus="onFocus"
-      @keydown="onKeydown"
-    />
+    <div class="d-flex align-end ga-3 pb-3">
+      <div class="flex-grow-1" style="min-width: 0">
+        <VTextarea
+          ref="urlInput"
+          v-model="baseUrl"
+          v-disable-prevent-default.keydown
+          v-vscode-editing
+          auto-grow
+          class="monospaced"
+          hide-details
+          label="Base URL"
+          :rows="1"
+          variant="underlined"
+          @beforeinput="onBaseUrlBeforeInput"
+          @focus="onFocus"
+          @keydown="onKeydown"
+        />
+        <VTextarea
+          ref="queryInput"
+          v-model="queryString"
+          v-disable-prevent-default.keydown
+          v-vscode-editing
+          auto-grow
+          class="pt-2 monospaced"
+          hide-details
+          label="Params"
+          :rows="1"
+          variant="underlined"
+          @focus="onFocus"
+          @keydown="onKeydown"
+        />
+      </div>
+      <VBtn
+        class="mb-1"
+        :prepend-icon="mdiSend"
+        variant="tonal"
+        @click="emit('execute')"
+      >
+        Send
+      </VBtn>
+    </div>
     <VRow>
       <VCol cols="12" md="6">
         <div class="d-flex flex-wrap align-center">
@@ -41,6 +69,7 @@
           v-show="isBodyEnabled"
           v-model="request.body.content"
           v-disable-prevent-default.keydown
+          v-vscode-editing
           class="monospaced"
           :class="postControlWrapped ? 'pt-3' : 'pt-1'"
           label="Body"
@@ -88,6 +117,7 @@
               <VTextField
                 v-model="header.value"
                 v-disable-prevent-default.keydown
+                v-vscode-editing
                 class="pl-2 monospaced"
                 style="flex: 1 0"
                 label="Value"
@@ -127,7 +157,7 @@
 </template>
 
 <script lang="ts">
-import { mdiClose, mdiSync } from '@mdi/js'
+import { mdiClose, mdiSend, mdiSync } from '@mdi/js'
 import { MaybeComputedElementRef, useElementBounding } from '@vueuse/core'
 import { PropType, computed, defineComponent, reactive, ref, watch } from 'vue'
 import { VSelect, VSwitch, VTextarea } from 'vuetify/components'
@@ -161,8 +191,46 @@ export default defineComponent({
 
     /* DOM element and refs */
     const urlInput = ref<InstanceType<typeof VTextarea>>()
+    const queryInput = ref<InstanceType<typeof VTextarea>>()
     const postEnabledSwitch = ref<InstanceType<typeof VSwitch>>()
     const enctypeSelect = ref<InstanceType<typeof VSelect>>()
+
+    /* URL = Base URL + Params */
+    const splitUrl = (url: string) => {
+      const index = url.search(/[?#]/)
+      const base = (index < 0 ? url : url.slice(0, index)).replace(/\n+$/, '')
+      const rest = index < 0 ? '' : url.slice(index)
+      return { base, query: rest[0] === '?' ? rest.slice(1) : rest }
+    }
+
+    const joinUrl = (base: string, query: string) => {
+      if (!query.length) {
+        return base
+      }
+      return base + (query[0] === '#' ? '' : '?') + query
+    }
+
+    const baseUrl = computed({
+      get: () => splitUrl(request.url).base,
+      set: value => {
+        const { base, query } = splitUrl(value)
+        // A full URL (e.g. pasted) replaces both fields, while a stray "?"
+        // or "#" keeps the current params
+        request.url = query.replace(/^#/, '').length
+          ? value
+          : joinUrl(base, splitUrl(request.url).query)
+      },
+    })
+
+    const queryString = computed({
+      get: () => splitUrl(request.url).query,
+      set: value => {
+        request.url = joinUrl(
+          splitUrl(request.url).base,
+          value.replace(/^\?/, ''),
+        )
+      },
+    })
 
     /* Computed */
     const isBodyEnabled = computed({
@@ -228,6 +296,18 @@ export default defineComponent({
       emit('execute')
     }
 
+    // A typed "?" starts the query string: continue in the Params field
+    const onBaseUrlBeforeInput = (event: InputEvent) => {
+      if (event.inputType !== 'insertText' || event.data !== '?') {
+        return
+      }
+
+      Event.prototype.preventDefault.call(event)
+      const params = queryInput.value!.$el.getElementsByTagName('textarea')[0]
+      params.focus()
+      params.setSelectionRange(0, 0)
+    }
+
     /* Misc */
     const focus = () => {
       urlInput.value!.$el.getElementsByTagName('textarea')[0].focus()
@@ -235,16 +315,22 @@ export default defineComponent({
 
     return {
       mdiClose,
+      mdiSend,
       mdiSync,
+
+      emit,
 
       supportedEnctype,
       commonRequestHeaders: CommonRequestHeaders,
 
       urlInput,
+      queryInput,
       postEnabledSwitch,
       enctypeSelect,
 
       request,
+      baseUrl,
+      queryString,
       isBodyEnabled,
 
       themeName: theme.global.name,
@@ -255,6 +341,7 @@ export default defineComponent({
 
       onFocus,
       onKeydown,
+      onBaseUrlBeforeInput,
 
       focus,
     }
