@@ -127,6 +127,11 @@ field executes the request, like the `Send` button next to the URL. Use
 The URL is edited as **Base URL** and **Params** (the query string). Typing `?`
 in Base URL moves to Params, and pasting a full URL into Base URL fills both.
 
+**Decode URL** decodes `%XX` in both fields for reading, but keeps what would
+change the request when it is sent again: control characters, `%`, `&`, `#`,
+`+`, `/` and `?` in the path, and bytes that are not valid UTF-8 (such as `%df`
+in wide-byte injection). `Ctrl + Z` undoes it.
+
 ### Editing like VS Code
 
 Text fields follow VS Code's editing behaviour (ported from its word
@@ -143,6 +148,7 @@ operations, no editor library is bundled):
 | Delete line               | `Ctrl + Shift + K`                                |
 | Select line               | `Ctrl + L`                                        |
 | Copy / cut the whole line | `Ctrl + C` / `Ctrl + X` with nothing selected     |
+| Toggle word wrap          | `Alt + Z`                                         |
 
 Quotes and brackets are not closed automatically when nothing is selected, so
 payloads such as `id=1'` are typed as is.

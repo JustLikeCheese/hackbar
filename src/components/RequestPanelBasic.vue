@@ -1,45 +1,43 @@
 <template>
   <VContainer fluid>
-    <div class="d-flex align-end ga-3 pb-3">
-      <div class="flex-grow-1" style="min-width: 0">
-        <VTextarea
-          ref="urlInput"
-          v-model="baseUrl"
-          v-disable-prevent-default.keydown
-          v-vscode-editing
-          auto-grow
-          class="monospaced"
-          hide-details
-          label="Base URL"
-          :rows="1"
-          variant="underlined"
-          @beforeinput="onBaseUrlBeforeInput"
-          @focus="onFocus"
-          @keydown="onKeydown"
-        />
-        <VTextarea
-          ref="queryInput"
-          v-model="queryString"
-          v-disable-prevent-default.keydown
-          v-vscode-editing
-          auto-grow
-          class="pt-2 monospaced"
-          hide-details
-          label="Params"
-          :rows="1"
-          variant="underlined"
-          @focus="onFocus"
-          @keydown="onKeydown"
-        />
+    <div class="pb-3">
+      <VTextarea
+        ref="urlInput"
+        v-model="baseUrl"
+        v-disable-prevent-default.keydown
+        v-vscode-editing
+        auto-grow
+        class="monospaced"
+        hide-details
+        label="Base URL"
+        :rows="1"
+        variant="underlined"
+        @beforeinput="onBaseUrlBeforeInput"
+        @focus="onFocus"
+        @keydown="onKeydown"
+      />
+      <VTextarea
+        ref="queryInput"
+        v-model="queryString"
+        v-disable-prevent-default.keydown
+        v-vscode-editing
+        auto-grow
+        class="pt-2 monospaced"
+        hide-details
+        label="Params"
+        :rows="1"
+        variant="underlined"
+        @focus="onFocus"
+        @keydown="onKeydown"
+      />
+      <div class="d-flex flex-wrap ga-2 pt-3">
+        <VBtn :prepend-icon="mdiSend" variant="tonal" @click="emit('execute')">
+          Send
+        </VBtn>
+        <VBtn :prepend-icon="mdiLinkVariant" variant="text" @click="decodeUrl">
+          Decode URL
+        </VBtn>
       </div>
-      <VBtn
-        class="mb-1"
-        :prepend-icon="mdiSend"
-        variant="tonal"
-        @click="emit('execute')"
-      >
-        Send
-      </VBtn>
     </div>
     <VRow>
       <VCol cols="12" md="6">
@@ -157,13 +155,14 @@
 </template>
 
 <script lang="ts">
-import { mdiClose, mdiSend, mdiSync } from '@mdi/js'
+import { mdiClose, mdiLinkVariant, mdiSend, mdiSync } from '@mdi/js'
 import { MaybeComputedElementRef, useElementBounding } from '@vueuse/core'
 import { PropType, computed, defineComponent, reactive, ref, watch } from 'vue'
 import { VSelect, VSwitch, VTextarea } from 'vuetify/components'
 import { useTheme } from 'vuetify/framework'
 import bodyProcessors from '../processors'
 import { BodyAvailableMethods, CommonRequestHeaders } from '../utils/constants'
+import { safeUrlDecode } from '../utils/url-decode'
 
 export default defineComponent({
   name: 'RequestPanelBasic',
@@ -296,6 +295,35 @@ export default defineComponent({
       emit('execute')
     }
 
+    /* Decode URL */
+    const getTextarea = (input: typeof urlInput) =>
+      input.value!.$el.getElementsByTagName(
+        'textarea',
+      )[0] as HTMLTextAreaElement
+
+    // Replace through execCommand so that Ctrl + Z undoes it
+    const replaceText = (field: HTMLTextAreaElement, text: string) => {
+      if (field.value === text) {
+        return
+      }
+      field.focus()
+      field.setSelectionRange(0, field.value.length)
+      if (text.length) {
+        document.execCommand('insertText', false, text)
+      } else {
+        document.execCommand('delete')
+      }
+    }
+
+    const decodeUrl = () => {
+      // "/" and "?" in the path keep their encoding: decoded they would
+      // change the path or start the query string
+      const base = safeUrlDecode(baseUrl.value, '/?')
+      const query = safeUrlDecode(queryString.value)
+      replaceText(getTextarea(urlInput), base)
+      replaceText(getTextarea(queryInput), query)
+    }
+
     // A typed "?" starts the query string: continue in the Params field
     const onBaseUrlBeforeInput = (event: InputEvent) => {
       if (event.inputType !== 'insertText' || event.data !== '?') {
@@ -315,6 +343,7 @@ export default defineComponent({
 
     return {
       mdiClose,
+      mdiLinkVariant,
       mdiSend,
       mdiSync,
 
@@ -342,6 +371,7 @@ export default defineComponent({
       onFocus,
       onKeydown,
       onBaseUrlBeforeInput,
+      decodeUrl,
 
       focus,
     }

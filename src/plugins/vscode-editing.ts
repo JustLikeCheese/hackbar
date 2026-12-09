@@ -10,6 +10,7 @@
  *   Ctrl + Shift + K deletes lines, Ctrl + L selects the line
  * - Ctrl + C / X without a selection copies / cuts the whole line, and
  *   pasting it puts it above the current line
+ * - Alt + Z toggles word wrap; spaces always take up room (see hackbar.scss)
  *
  * Edits go through document.execCommand so that Ctrl + Z still works.
  */
@@ -38,6 +39,41 @@ const SURROUNDING_PAIRS: Record<string, string> = {
   '(': ')',
   '[': ']',
   '{': '}',
+}
+
+const WORD_WRAP_KEY = 'hackbar.wordWrap'
+
+/** Word wrap on / off for every field, remembered across sessions. */
+function setWordWrap(enabled: boolean) {
+  document.documentElement.dataset.wordWrap = enabled ? 'on' : 'off'
+  try {
+    localStorage.setItem(WORD_WRAP_KEY, enabled ? 'on' : 'off')
+  } catch {
+    // Storage may be unavailable; the setting then lasts for this panel only
+  }
+}
+
+function isWordWrapEnabled() {
+  return document.documentElement.dataset.wordWrap !== 'off'
+}
+
+/** Scrolls a field sideways so that the caret is visible (word wrap off). */
+function revealCaret(field: Field) {
+  if (isWordWrapEnabled() || !(field instanceof HTMLTextAreaElement)) {
+    return
+  }
+
+  const text = field.value
+  const caret = field.selectionEnd ?? 0
+  const context = document.createElement('canvas').getContext('2d')!
+  context.font = getComputedStyle(field).font
+  const x = context.measureText(
+    text.slice(lineStartOf(text, caret), caret),
+  ).width
+
+  if (x < field.scrollLeft || x > field.scrollLeft + field.clientWidth - 2) {
+    field.scrollLeft = Math.max(0, x - field.clientWidth / 2)
+  }
 }
 
 /** A whole line copied or cut with an empty selection. */
@@ -256,6 +292,9 @@ function onKeydown(event: KeyboardEvent) {
         deleteLines(field)
       } else if (key === 'l' && primaryModifier && !event.shiftKey) {
         expandLineSelection(field)
+      } else if (event.code === 'KeyZ' && altOnly && !event.shiftKey) {
+        setWordWrap(!isWordWrapEnabled())
+        requestAnimationFrame(() => revealCaret(field))
       } else if (
         (key === 'c' || key === 'x') &&
         primaryModifier &&
@@ -437,6 +476,7 @@ const listeners: Array<[string, EventListener]> = [
 
 const directive: Directive<HTMLElement> = {
   mounted: el => {
+    el.setAttribute('data-vscode-editing', '')
     listeners.forEach(([name, listener]) => el.addEventListener(name, listener))
   },
   beforeUnmount: el => {
@@ -448,6 +488,13 @@ const directive: Directive<HTMLElement> = {
 
 const plugin: Plugin = {
   install: app => {
+    let saved: string | null = null
+    try {
+      saved = localStorage.getItem(WORD_WRAP_KEY)
+    } catch {
+      // Storage unavailable: word wrap stays on
+    }
+    setWordWrap(saved !== 'off')
     app.directive('vscode-editing', directive)
   },
 }

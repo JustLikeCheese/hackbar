@@ -68,3 +68,24 @@ header {
     font-family: 'Roboto Mono';
   }
 }
+
+/* v-vscode-editing: spaces take up room and wrap like in VS Code, instead of
+   hanging invisibly at the end of a wrapped line */
+[data-vscode-editing] textarea {
+  white-space: break-spaces;
+}
+
+/* Word wrap off (Alt + Z): one line per line, scroll sideways */
+[data-word-wrap='off'] [data-vscode-editing] textarea {
+  white-space: pre;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* The sizer measures the height of auto-grow textareas: leave room for the
+   horizontal scrollbar. Its width changes too, which makes VTextarea measure
+   again when word wrap is toggled. */
+[data-word-wrap='off'] [data-vscode-editing] .v-textarea__sizer {
+  padding-right: 1px;
+  padding-bottom: calc(var(--v-field-padding-bottom, 0px) + 6px);
+}
