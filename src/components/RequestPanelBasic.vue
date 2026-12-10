@@ -48,67 +48,89 @@
         @keydown="onKeydown"
       />
       <div class="d-flex flex-wrap ga-2 pt-3">
-        <VBtn :prepend-icon="mdiSend" variant="tonal" @click="emit('execute')">
+        <VBtn
+          :prepend-icon="mdiSend"
+          size="small"
+          variant="tonal"
+          @click="emit('execute')"
+        >
           Send
+          <VTooltip activator="parent" location="top">
+            Execute the request (Enter)
+          </VTooltip>
         </VBtn>
-        <VBtn :prepend-icon="mdiLinkVariant" variant="text" @click="decodeUrl">
-          Decode URL
+        <VBtn
+          :prepend-icon="mdiLinkVariant"
+          size="small"
+          variant="tonal"
+          @click="decodeUrl"
+        >
+          Decode
+          <VTooltip activator="parent" location="top">
+            URL-decode Base URL and Params
+          </VTooltip>
         </VBtn>
-        <VBtn :prepend-icon="copyIcon" variant="text" @click="copyUrl">
+        <VBtn
+          :prepend-icon="copyIcon"
+          size="small"
+          variant="tonal"
+          @click="copyUrl"
+        >
           {{ copyLabel }}
+          <VTooltip activator="parent" location="top">
+            Copy the full URL
+          </VTooltip>
         </VBtn>
-        <VSpacer />
-        <div class="d-flex flex-wrap ga-4">
-          <VSwitch
-            v-model="isUrlMerged"
-            class="flex-grow-0"
-            :color="themeName === 'dark' ? 'white' : 'black'"
-            density="compact"
-            label="Merge URL"
-            hide-details
-          />
-          <VSwitch
-            v-model="wordWrap"
-            class="flex-grow-0"
-            :color="themeName === 'dark' ? 'white' : 'black'"
-            density="compact"
-            label="Word wrap"
-            hide-details
-          />
-        </div>
+        <VBtn
+          :prepend-icon="toggleIcon(isUrlMerged)"
+          size="small"
+          variant="tonal"
+          @click="isUrlMerged = !isUrlMerged"
+        >
+          Merge
+          <VTooltip activator="parent" location="top">
+            Edit the URL in one field
+          </VTooltip>
+        </VBtn>
+        <VBtn
+          :prepend-icon="toggleIcon(wordWrap)"
+          size="small"
+          variant="tonal"
+          @click="wordWrap = !wordWrap"
+        >
+          Wrap
+          <VTooltip activator="parent" location="top">
+            Word wrap (Alt + Z)
+          </VTooltip>
+        </VBtn>
+        <VBtn
+          :prepend-icon="toggleIcon(isBodyEnabled)"
+          size="small"
+          variant="tonal"
+          @click="isBodyEnabled = !isBodyEnabled"
+        >
+          POST
+          <VTooltip activator="parent" location="top">
+            Send as POST with a body
+          </VTooltip>
+        </VBtn>
       </div>
     </div>
     <VRow>
-      <VCol cols="12" md="6">
-        <div class="d-flex flex-wrap align-center">
-          <VSwitch
-            ref="postEnabledSwitch"
-            v-model="isBodyEnabled"
-            class="flex-grow-0"
-            :color="themeName === 'dark' ? 'white' : 'black'"
-            label="Use POST method"
-            hide-details
-          />
-          <VSpacer />
-          <VSelect
-            v-show="isBodyEnabled"
-            ref="enctypeSelect"
-            v-model="request.body.enctype"
-            :class="postControlWrapped ? 'pt-5' : ''"
-            density="compact"
-            :items="supportedEnctype"
-            label="enctype"
-            variant="underlined"
-            hide-details
-          />
-        </div>
+      <VCol v-show="isBodyEnabled" cols="12" md="6">
+        <VSelect
+          v-model="request.body.enctype"
+          density="compact"
+          :items="supportedEnctype"
+          label="enctype"
+          variant="underlined"
+          hide-details
+        />
         <VTextarea
-          v-show="isBodyEnabled"
           v-model="request.body.content"
           v-disable-prevent-default.keydown
           v-vscode-editing
-          class="monospaced"
-          :class="postControlWrapped ? 'pt-3' : 'pt-1'"
+          class="monospaced pt-3"
           label="Body"
           :rows="1"
           variant="underlined"
@@ -197,16 +219,16 @@
 import {
   mdiAlertCircleOutline,
   mdiCheck,
+  mdiCheckboxBlankOutline,
+  mdiCheckboxMarked,
   mdiClose,
   mdiContentCopy,
   mdiLinkVariant,
   mdiSend,
   mdiSync,
 } from '@mdi/js'
-import { MaybeComputedElementRef, useElementBounding } from '@vueuse/core'
 import { PropType, computed, defineComponent, reactive, ref, watch } from 'vue'
-import { VSelect, VSwitch, VTextarea } from 'vuetify/components'
-import { useTheme } from 'vuetify/framework'
+import { VTextarea } from 'vuetify/components'
 import { setWordWrap, wordWrapEnabled } from '../plugins/vscode-editing'
 import bodyProcessors from '../processors'
 import { copyText } from '../utils/clipboard'
@@ -232,16 +254,12 @@ export default defineComponent({
       { deep: true },
     )
 
-    const theme = useTheme()
-
     /* Constants */
     const supportedEnctype = bodyProcessors.getNames()
 
     /* DOM element and refs */
     const urlInput = ref<InstanceType<typeof VTextarea>>()
     const queryInput = ref<InstanceType<typeof VTextarea>>()
-    const postEnabledSwitch = ref<InstanceType<typeof VSwitch>>()
-    const enctypeSelect = ref<InstanceType<typeof VSelect>>()
 
     /* One URL field, or Base URL + Params (remembered) */
     const URL_MERGED_KEY = 'hackbar.urlMerged'
@@ -326,20 +344,6 @@ export default defineComponent({
       request.headers.splice(index, 1)
     }
 
-    /* RWD */
-    const { y: enctypeSelectTop, height: enctypeSelectHeight } =
-      useElementBounding(enctypeSelect as MaybeComputedElementRef)
-    const { y: postEnabledSwitchTop, height: postEnabledSwitchHeight } =
-      useElementBounding(postEnabledSwitch as MaybeComputedElementRef)
-    const postControlWrapped = computed(() => {
-      const selectCenter =
-        enctypeSelectTop.value + enctypeSelectHeight.value / 2
-      const switchCenter =
-        postEnabledSwitchTop.value + postEnabledSwitchHeight.value / 2
-
-      return Math.abs(selectCenter - switchCenter) > 0.0001
-    })
-
     /* Events */
     const onFocus = (event: FocusEvent) => {
       emit('focus', event)
@@ -406,6 +410,10 @@ export default defineComponent({
       replaceText(getTextarea(queryInput), query)
     }
 
+    /* Toggle buttons show their state as a checkbox */
+    const toggleIcon = (enabled: boolean) =>
+      enabled ? mdiCheckboxMarked : mdiCheckboxBlankOutline
+
     /* Copy URL */
     const copyState = ref<'idle' | 'copied' | 'failed'>('idle')
     let copyStateTimer: number | undefined
@@ -434,9 +442,7 @@ export default defineComponent({
     )
     const copyLabel = computed(
       () =>
-        ({ idle: 'Copy URL', copied: 'Copied', failed: 'Copy failed' })[
-          copyState.value
-        ],
+        ({ idle: 'Copy', copied: 'Copied', failed: 'Failed' })[copyState.value],
     )
 
     // A typed "?" starts the query string: continue in the Params field
@@ -469,8 +475,6 @@ export default defineComponent({
 
       urlInput,
       queryInput,
-      postEnabledSwitch,
-      enctypeSelect,
 
       request,
       isUrlMerged,
@@ -478,9 +482,6 @@ export default defineComponent({
       baseUrl,
       queryString,
       isBodyEnabled,
-
-      themeName: theme.global.name,
-      postControlWrapped,
 
       addHeader,
       deleteHeader,
@@ -492,6 +493,7 @@ export default defineComponent({
       copyUrl,
       copyIcon,
       copyLabel,
+      toggleIcon,
 
       focus,
     }

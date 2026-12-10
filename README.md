@@ -121,17 +121,24 @@ Available on [Chrome Web Store](https://chrome.google.com/webstore/detail/hackba
 | Mode        | `Alt + M` |
 
 In Basic mode, pressing `Enter` in the Base URL, Params, Body or header value
-field executes the request, like the `Send` button next to the URL. Use
+field executes the request, like the **Send** button below the URL. Use
 `Shift + Enter` to insert a newline. In Raw mode, use `Ctrl + Enter`.
 
 The URL is edited as **Base URL** and **Params** (the query string). Typing `?`
 in Base URL moves to Params, and pasting a full URL into Base URL fills both.
 
-The **Merge URL** switch puts the URL back into one field, and turning it off
-separates it again (remembered). **Copy URL** copies the whole URL, without the line breaks
-that Split adds.
+The buttons below the URL:
 
-**Decode URL** decodes `%XX` in both fields for reading, but keeps what would
+- **Send**: execute the request
+- **Decode**: URL-decode both fields (see below)
+- **Copy**: copy the whole URL, without the line breaks that Split adds
+- **Merge**: edit the URL in one field instead of Base URL + Params
+- **Wrap**: word wrap, same as `Alt + Z`
+- **POST**: send as POST and show the Body
+
+Merge, Wrap and POST are toggles; Merge and Wrap are remembered.
+
+**Decode** decodes `%XX` in both fields for reading, but keeps what would
 change the request when it is sent again: control characters, `%`, `&`, `#`,
 `+`, `/` and `?` in the path, and bytes that are not valid UTF-8 (such as `%df`
 in wide-byte injection). `Ctrl + Z` undoes it.
@@ -152,7 +159,7 @@ operations, no editor library is bundled):
 | Delete line               | `Ctrl + Shift + K`                                |
 | Select line               | `Ctrl + L`                                        |
 | Copy / cut the whole line | `Ctrl + C` / `Ctrl + X` with nothing selected     |
-| Toggle word wrap          | `Alt + Z` or the Word wrap switch                 |
+| Toggle word wrap          | `Alt + Z` or the Wrap button                      |
 
 Quotes and brackets are not closed automatically when nothing is selected, so
 payloads such as `id=1'` are typed as is.
