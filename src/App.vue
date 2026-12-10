@@ -21,6 +21,19 @@
             title="From cURL command"
             @click="curlCommandLoaderDialog.show = true"
           />
+          <VDivider />
+          <VListItem
+            title="Decode URL after load"
+            @click="decodeOnLoad = !decodeOnLoad"
+          >
+            <template #prepend>
+              <VIcon
+                :icon="
+                  decodeOnLoad ? mdiCheckboxMarked : mdiCheckboxBlankOutline
+                "
+              />
+            </template>
+          </VListItem>
         </VList>
       </VMenu>
       <VBtn variant="text" :disabled="isRawMode" @click="split">Split</VBtn>
@@ -96,7 +109,11 @@
 </template>
 
 <script lang="ts">
-import { mdiMenuDown } from '@mdi/js'
+import {
+  mdiCheckboxBlankOutline,
+  mdiCheckboxMarked,
+  mdiMenuDown,
+} from '@mdi/js'
 import {
   defineComponent,
   nextTick,
@@ -138,6 +155,8 @@ import {
   OpenReverseShellPromptKey,
   OpenSqlInjectionPromptKey,
 } from './utils/constants'
+import { loadFlag, saveFlag } from './utils/settings'
+import { safeUrlDecodeWholeUrl } from './utils/url-decode'
 
 type RuntimePort = Omit<browser.Runtime.Port, 'postMessage'> & {
   postMessage(
@@ -249,6 +268,11 @@ export default defineComponent({
       })
     }
 
+    /* Decode URL after loading from the tab (remembered) */
+    const DECODE_ON_LOAD_KEY = 'hackbar.decodeOnLoad'
+    const decodeOnLoad = ref(loadFlag(DECODE_ON_LOAD_KEY, false))
+    watch(decodeOnLoad, value => saveFlag(DECODE_ON_LOAD_KEY, value))
+
     const loadFrom = (source: BrowseRequest) => {
       // Don' overwrite `followRedirect` since we want to keep user's choice.
       request.method = source.method
@@ -326,6 +350,9 @@ export default defineComponent({
         }
 
         loadFrom(message.data)
+        if (decodeOnLoad.value) {
+          request.url = safeUrlDecodeWholeUrl(request.url)
+        }
       } else if (isCommandMessage(message)) {
         switch (message.data) {
           case 'load_url':
@@ -564,7 +591,11 @@ export default defineComponent({
     }
 
     return {
+      mdiCheckboxBlankOutline,
+      mdiCheckboxMarked,
       mdiMenuDown,
+
+      decodeOnLoad,
 
       appBar,
       requestPanel,

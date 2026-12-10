@@ -98,10 +98,24 @@ header {
    line up and a label change (Copy -> Copied) does not move anything */
 .hackbar-url-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 8px;
 }
 
 .hackbar-url-actions .v-btn {
   justify-content: flex-start;
+}
+
+/* Merge / Wrap / POST checkboxes below the buttons. The margin puts the boxes
+   in line with the button icons above, and the labels with the button text. */
+.hackbar-url-options {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  margin-top: 4px;
+  margin-inline-start: 5px;
+}
+
+.hackbar-url-options .v-input {
+  flex: 0 0 auto;
 }

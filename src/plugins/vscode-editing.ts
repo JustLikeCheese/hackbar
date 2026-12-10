@@ -16,6 +16,7 @@
  */
 
 import { Directive, Plugin, ref } from 'vue'
+import { loadFlag, saveFlag } from '../utils/settings'
 import {
   deleteWordLeftRange,
   deleteWordRightRange,
@@ -43,18 +44,14 @@ const SURROUNDING_PAIRS: Record<string, string> = {
 
 const WORD_WRAP_KEY = 'hackbar.wordWrap'
 
-/** Word wrap for every field; toggled by Alt + Z or the Word wrap switch. */
+/** Word wrap for every field; toggled by Alt + Z or the Wrap checkbox. */
 export const wordWrapEnabled = ref(true)
 
 /** Turns word wrap on / off for every field, remembered across sessions. */
 export function setWordWrap(enabled: boolean) {
   wordWrapEnabled.value = enabled
   document.documentElement.dataset.wordWrap = enabled ? 'on' : 'off'
-  try {
-    localStorage.setItem(WORD_WRAP_KEY, enabled ? 'on' : 'off')
-  } catch {
-    // Storage may be unavailable; the setting then lasts for this panel only
-  }
+  saveFlag(WORD_WRAP_KEY, enabled)
 }
 
 function isWordWrapEnabled() {
@@ -492,13 +489,7 @@ const directive: Directive<HTMLElement> = {
 
 const plugin: Plugin = {
   install: app => {
-    let saved: string | null = null
-    try {
-      saved = localStorage.getItem(WORD_WRAP_KEY)
-    } catch {
-      // Storage unavailable: word wrap stays on
-    }
-    setWordWrap(saved !== 'off')
+    setWordWrap(loadFlag(WORD_WRAP_KEY, true))
     app.directive('vscode-editing', directive)
   },
 }

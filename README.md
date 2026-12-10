@@ -127,16 +127,17 @@ field executes the request, like the **Send** button below the URL. Use
 The URL is edited as **Base URL** and **Params** (the query string). Typing `?`
 in Base URL moves to Params, and pasting a full URL into Base URL fills both.
 
-The buttons below the URL:
+Below the URL:
 
 - **Send**: execute the request
 - **Decode**: URL-decode both fields (see below)
 - **Copy**: copy the whole URL, without the line breaks that Split adds
-- **Merge**: edit the URL in one field instead of Base URL + Params
-- **Wrap**: word wrap, same as `Alt + Z`
-- **POST**: send as POST and show the Body
+- **Merge** checkbox: edit the URL in one field instead of Base URL + Params
+- **Wrap** checkbox: word wrap, same as `Alt + Z`
+- **POST** checkbox: send as POST and show the Body
 
-Merge, Wrap and POST are toggles; Merge and Wrap are remembered.
+Merge and Wrap are remembered. To decode every time you load from the tab
+(Load button or `Alt + A`), tick **Decode URL after load** in the Load menu.
 
 **Decode** decodes `%XX` in both fields for reading, but keeps what would
 change the request when it is sent again: control characters, `%`, `&`, `#`,
@@ -159,7 +160,7 @@ operations, no editor library is bundled):
 | Delete line               | `Ctrl + Shift + K`                                |
 | Select line               | `Ctrl + L`                                        |
 | Copy / cut the whole line | `Ctrl + C` / `Ctrl + X` with nothing selected     |
-| Toggle word wrap          | `Alt + Z` or the Wrap button                      |
+| Toggle word wrap          | `Alt + Z` or the Wrap checkbox                    |
 
 Quotes and brackets are not closed automatically when nothing is selected, so
 payloads such as `id=1'` are typed as is.

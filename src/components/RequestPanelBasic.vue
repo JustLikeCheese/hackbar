@@ -81,39 +81,26 @@
             Copy the full URL
           </VTooltip>
         </VBtn>
-        <VBtn
-          :prepend-icon="toggleIcon(isUrlMerged)"
-          size="small"
-          variant="tonal"
-          @click="isUrlMerged = !isUrlMerged"
-        >
-          Merge
-          <VTooltip activator="parent" location="top">
-            Edit the URL in one field
-          </VTooltip>
-        </VBtn>
-        <VBtn
-          :prepend-icon="toggleIcon(wordWrap)"
-          size="small"
-          variant="tonal"
-          @click="wordWrap = !wordWrap"
-        >
-          Wrap
-          <VTooltip activator="parent" location="top">
-            Word wrap (Alt + Z)
-          </VTooltip>
-        </VBtn>
-        <VBtn
-          :prepend-icon="toggleIcon(isBodyEnabled)"
-          size="small"
-          variant="tonal"
-          @click="isBodyEnabled = !isBodyEnabled"
-        >
-          POST
-          <VTooltip activator="parent" location="top">
-            Send as POST with a body
-          </VTooltip>
-        </VBtn>
+      </div>
+      <div class="hackbar-url-options">
+        <VCheckbox
+          v-model="isUrlMerged"
+          density="compact"
+          label="Merge"
+          hide-details
+        />
+        <VCheckbox
+          v-model="wordWrap"
+          density="compact"
+          label="Wrap"
+          hide-details
+        />
+        <VCheckbox
+          v-model="isBodyEnabled"
+          density="compact"
+          label="POST"
+          hide-details
+        />
       </div>
     </div>
     <VRow>
@@ -219,8 +206,6 @@
 import {
   mdiAlertCircleOutline,
   mdiCheck,
-  mdiCheckboxBlankOutline,
-  mdiCheckboxMarked,
   mdiClose,
   mdiContentCopy,
   mdiLinkVariant,
@@ -233,7 +218,8 @@ import { setWordWrap, wordWrapEnabled } from '../plugins/vscode-editing'
 import bodyProcessors from '../processors'
 import { copyText } from '../utils/clipboard'
 import { BodyAvailableMethods, CommonRequestHeaders } from '../utils/constants'
-import { safeUrlDecode } from '../utils/url-decode'
+import { loadFlag, saveFlag } from '../utils/settings'
+import { safeUrlDecode, safeUrlDecodeWholeUrl } from '../utils/url-decode'
 
 export default defineComponent({
   name: 'RequestPanelBasic',
@@ -263,19 +249,8 @@ export default defineComponent({
 
     /* One URL field, or Base URL + Params (remembered) */
     const URL_MERGED_KEY = 'hackbar.urlMerged'
-    const isUrlMerged = ref(false)
-    try {
-      isUrlMerged.value = localStorage.getItem(URL_MERGED_KEY) === 'on'
-    } catch {
-      // Storage unavailable: start with separate fields
-    }
-    watch(isUrlMerged, value => {
-      try {
-        localStorage.setItem(URL_MERGED_KEY, value ? 'on' : 'off')
-      } catch {
-        // The choice then lasts for this panel only
-      }
-    })
+    const isUrlMerged = ref(loadFlag(URL_MERGED_KEY, false))
+    watch(isUrlMerged, value => saveFlag(URL_MERGED_KEY, value))
 
     const wordWrap = computed({
       get: () => wordWrapEnabled.value,
@@ -393,14 +368,7 @@ export default defineComponent({
       // "/" and "?" in the path keep their encoding: decoded they would
       // change the path or start the query string
       if (isUrlMerged.value) {
-        const url = request.url
-        const index = url.search(/[?#]/)
-        const head = index < 0 ? url : url.slice(0, index)
-        const rest = index < 0 ? '' : url.slice(index)
-        replaceText(
-          getTextarea(urlInput),
-          safeUrlDecode(head, '/?') + safeUrlDecode(rest),
-        )
+        replaceText(getTextarea(urlInput), safeUrlDecodeWholeUrl(request.url))
         return
       }
 
@@ -409,10 +377,6 @@ export default defineComponent({
       replaceText(getTextarea(urlInput), base)
       replaceText(getTextarea(queryInput), query)
     }
-
-    /* Toggle buttons show their state as a checkbox */
-    const toggleIcon = (enabled: boolean) =>
-      enabled ? mdiCheckboxMarked : mdiCheckboxBlankOutline
 
     /* Copy URL */
     const copyState = ref<'idle' | 'copied' | 'failed'>('idle')
@@ -493,7 +457,6 @@ export default defineComponent({
       copyUrl,
       copyIcon,
       copyLabel,
-      toggleIcon,
 
       focus,
     }

@@ -53,3 +53,18 @@ export function safeUrlDecode(text: string, keepAlso = ''): string {
     return result
   })
 }
+
+/**
+ * Decodes a whole URL with safeUrlDecode. In the part before the query string,
+ * "/" and "?" also stay encoded: decoded they would change the path or start
+ * the query string.
+ */
+export function safeUrlDecodeWholeUrl(url: string) {
+  const index = url.search(/[?#]/)
+  if (index < 0) {
+    return safeUrlDecode(url, '/?')
+  }
+  return (
+    safeUrlDecode(url.slice(0, index), '/?') + safeUrlDecode(url.slice(index))
+  )
+}
