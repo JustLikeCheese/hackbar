@@ -47,7 +47,7 @@
         @focus="onFocus"
         @keydown="onKeydown"
       />
-      <div class="d-flex flex-wrap ga-2 pt-3">
+      <div class="hackbar-url-actions pt-3">
         <VBtn
           :prepend-icon="mdiSend"
           size="small"

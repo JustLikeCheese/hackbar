@@ -82,10 +82,26 @@ header {
   overflow-y: hidden;
 }
 
-/* The sizer measures the height of auto-grow textareas: leave room for the
-   horizontal scrollbar. Its width changes too, which makes VTextarea measure
-   again when word wrap is toggled. */
+/* The horizontal scrollbar sits in the field's bottom padding, so the field
+   keeps its height when word wrap is toggled */
+[data-word-wrap='off'] [data-vscode-editing] textarea::-webkit-scrollbar {
+  height: var(--v-field-padding-bottom, 4px);
+}
+
+/* The sizer measures the height of auto-grow textareas. Changing its width
+   makes VTextarea measure again when word wrap is toggled. */
 [data-word-wrap='off'] [data-vscode-editing] .v-textarea__sizer {
   padding-right: 1px;
-  padding-bottom: calc(var(--v-field-padding-bottom, 0px) + 6px);
+}
+
+/* Buttons below the URL: equal columns, content aligned left, so the rows
+   line up and a label change (Copy -> Copied) does not move anything */
+.hackbar-url-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.hackbar-url-actions .v-btn {
+  justify-content: flex-start;
 }
