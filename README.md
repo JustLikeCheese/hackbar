@@ -131,6 +131,7 @@ Below the URL:
 
 - **Send**: execute the request
 - **Decode**: URL-decode both fields (see below)
+- **Encode**: URL-encode both fields (see below)
 - **Copy**: copy the whole URL, without the line breaks that Split adds
 - **Merge** checkbox: edit the URL in one field instead of Base URL + Params
 - **Wrap** checkbox: word wrap, same as `Alt + Z`
@@ -143,6 +144,12 @@ Merge and Wrap are remembered. To decode every time you load from the tab
 change the request when it is sent again: control characters, `%`, `&`, `#`,
 `+`, `/` and `?` in the path, and bytes that are not valid UTF-8 (such as `%df`
 in wide-byte injection). `Ctrl + Z` undoes it.
+
+**Encode** is the reverse. In Params it keeps the structure (`&`, `=`, `+`,
+existing `%XX` and line breaks) and encodes everything else, such as `'` to
+`%27`, a space to `%20` and `#` to `%23`. In Base URL it only encodes what
+cannot appear in a path as is, such as spaces and quotes. Encoding twice
+changes nothing. `Ctrl + Z` undoes it.
 
 ### Editing like VS Code
 

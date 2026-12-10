@@ -156,7 +156,7 @@ import {
   OpenSqlInjectionPromptKey,
 } from './utils/constants'
 import { loadFlag, saveFlag } from './utils/settings'
-import { safeUrlDecodeWholeUrl } from './utils/url-decode'
+import { safeUrlDecodeWholeUrl } from './utils/url-codec'
 
 type RuntimePort = Omit<browser.Runtime.Port, 'postMessage'> & {
   postMessage(

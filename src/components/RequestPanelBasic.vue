@@ -71,6 +71,17 @@
           </VTooltip>
         </VBtn>
         <VBtn
+          :prepend-icon="mdiPercentOutline"
+          size="small"
+          variant="tonal"
+          @click="encodeUrl"
+        >
+          Encode
+          <VTooltip activator="parent" location="top">
+            URL-encode Base URL and Params
+          </VTooltip>
+        </VBtn>
+        <VBtn
           :prepend-icon="copyIcon"
           size="small"
           variant="tonal"
@@ -209,6 +220,7 @@ import {
   mdiClose,
   mdiContentCopy,
   mdiLinkVariant,
+  mdiPercentOutline,
   mdiSend,
   mdiSync,
 } from '@mdi/js'
@@ -219,7 +231,13 @@ import bodyProcessors from '../processors'
 import { copyText } from '../utils/clipboard'
 import { BodyAvailableMethods, CommonRequestHeaders } from '../utils/constants'
 import { loadFlag, saveFlag } from '../utils/settings'
-import { safeUrlDecode, safeUrlDecodeWholeUrl } from '../utils/url-decode'
+import {
+  safeUrlDecode,
+  safeUrlDecodeWholeUrl,
+  safeUrlEncode,
+  safeUrlEncodePath,
+  safeUrlEncodeWholeUrl,
+} from '../utils/url-codec'
 
 export default defineComponent({
   name: 'RequestPanelBasic',
@@ -364,19 +382,35 @@ export default defineComponent({
       }
     }
 
-    const decodeUrl = () => {
-      // "/" and "?" in the path keep their encoding: decoded they would
-      // change the path or start the query string
+    // Rewrite the URL field(s) with one function for the path, one for the
+    // query string and one for a whole URL (Merge)
+    const transformUrl = (
+      path: (text: string) => string,
+      query: (text: string) => string,
+      wholeUrl: (text: string) => string,
+    ) => {
       if (isUrlMerged.value) {
-        replaceText(getTextarea(urlInput), safeUrlDecodeWholeUrl(request.url))
+        replaceText(getTextarea(urlInput), wholeUrl(request.url))
         return
       }
 
-      const base = safeUrlDecode(baseUrl.value, '/?')
-      const query = safeUrlDecode(queryString.value)
-      replaceText(getTextarea(urlInput), base)
-      replaceText(getTextarea(queryInput), query)
+      const newBase = path(baseUrl.value)
+      const newQuery = query(queryString.value)
+      replaceText(getTextarea(urlInput), newBase)
+      replaceText(getTextarea(queryInput), newQuery)
     }
+
+    const decodeUrl = () =>
+      // "/" and "?" in the path keep their encoding: decoded they would
+      // change the path or start the query string
+      transformUrl(
+        text => safeUrlDecode(text, '/?'),
+        text => safeUrlDecode(text),
+        safeUrlDecodeWholeUrl,
+      )
+
+    const encodeUrl = () =>
+      transformUrl(safeUrlEncodePath, safeUrlEncode, safeUrlEncodeWholeUrl)
 
     /* Copy URL */
     const copyState = ref<'idle' | 'copied' | 'failed'>('idle')
@@ -429,6 +463,7 @@ export default defineComponent({
     return {
       mdiClose,
       mdiLinkVariant,
+      mdiPercentOutline,
       mdiSend,
       mdiSync,
 
@@ -454,6 +489,7 @@ export default defineComponent({
       onKeydown,
       onBaseUrlBeforeInput,
       decodeUrl,
+      encodeUrl,
       copyUrl,
       copyIcon,
       copyLabel,

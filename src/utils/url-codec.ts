@@ -68,3 +68,66 @@ export function safeUrlDecodeWholeUrl(url: string) {
     safeUrlDecode(url.slice(0, index), '/?') + safeUrlDecode(url.slice(index))
   )
 }
+
+/* Encoding: the reverse of the above */
+
+const HEX_PAIR = /^[0-9a-fA-F]{2}$/
+
+function percentEncode(char: string) {
+  const code = char.charCodeAt(0)
+  if (char.length === 1 && code < 0x80) {
+    return '%' + code.toString(16).toUpperCase().padStart(2, '0')
+  }
+  try {
+    return encodeURIComponent(char)
+  } catch {
+    return char // A lone surrogate cannot be encoded
+  }
+}
+
+/** Percent-encodes every character `keep` rejects, leaving %XX as it is. */
+function encodeExcept(text: string, keep: RegExp) {
+  let result = ''
+  for (let i = 0; i < text.length; ) {
+    if (text[i] === '%' && HEX_PAIR.test(text.slice(i + 1, i + 3))) {
+      result += text.slice(i, i + 3)
+      i += 3
+      continue
+    }
+    const char = String.fromCodePoint(text.codePointAt(i)!)
+    result += keep.test(char) ? char : percentEncode(char)
+    i += char.length
+  }
+  return result
+}
+
+/**
+ * Encodes a query string while keeping its structure: unreserved characters,
+ * "&", "=", "+", existing %XX and line breaks (from Split) stay as they are.
+ * Everything else is encoded, such as "'" -> %27, " " -> %20, "#" -> %23.
+ */
+export function safeUrlEncode(text: string) {
+  return encodeExcept(text, /^[A-Za-z0-9\-_.~&=+\r\n]$/)
+}
+
+/**
+ * Encodes the part of a URL before the query string: only what cannot appear
+ * in a path as is (spaces, quotes, "<", ">", non-ASCII...) is encoded.
+ */
+export function safeUrlEncodePath(text: string) {
+  return encodeExcept(text, /^[A-Za-z0-9\-_.~!$&'()*+,;=:@/\r\n]$/)
+}
+
+/** Encodes a whole URL: the path with safeUrlEncodePath, the rest with safeUrlEncode. */
+export function safeUrlEncodeWholeUrl(url: string) {
+  const index = url.search(/[?#]/)
+  if (index < 0) {
+    return safeUrlEncodePath(url)
+  }
+  // Keep the "?" (or "#") that starts the query string / fragment
+  return (
+    safeUrlEncodePath(url.slice(0, index)) +
+    url[index] +
+    safeUrlEncode(url.slice(index + 1))
+  )
+}
