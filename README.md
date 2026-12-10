@@ -127,6 +127,10 @@ field executes the request, like the `Send` button next to the URL. Use
 The URL is edited as **Base URL** and **Params** (the query string). Typing `?`
 in Base URL moves to Params, and pasting a full URL into Base URL fills both.
 
+**Merge URL** puts the URL back into one field and **Split URL** separates it
+again (remembered). **Copy URL** copies the whole URL, without the line breaks
+that Split adds.
+
 **Decode URL** decodes `%XX` in both fields for reading, but keeps what would
 change the request when it is sent again: control characters, `%`, `&`, `#`,
 `+`, `/` and `?` in the path, and bytes that are not valid UTF-8 (such as `%df`

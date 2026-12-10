@@ -2,6 +2,22 @@
   <VContainer fluid>
     <div class="pb-3">
       <VTextarea
+        v-if="isUrlMerged"
+        ref="urlInput"
+        v-model="request.url"
+        v-disable-prevent-default.keydown
+        v-vscode-editing
+        auto-grow
+        class="monospaced"
+        hide-details
+        label="URL"
+        :rows="1"
+        variant="underlined"
+        @focus="onFocus"
+        @keydown="onKeydown"
+      />
+      <VTextarea
+        v-if="!isUrlMerged"
         ref="urlInput"
         v-model="baseUrl"
         v-disable-prevent-default.keydown
@@ -17,6 +33,7 @@
         @keydown="onKeydown"
       />
       <VTextarea
+        v-if="!isUrlMerged"
         ref="queryInput"
         v-model="queryString"
         v-disable-prevent-default.keydown
@@ -36,6 +53,18 @@
         </VBtn>
         <VBtn :prepend-icon="mdiLinkVariant" variant="text" @click="decodeUrl">
           Decode URL
+        </VBtn>
+        <VBtn :prepend-icon="copyIcon" variant="text" @click="copyUrl">
+          {{ copyLabel }}
+        </VBtn>
+        <VBtn
+          :prepend-icon="
+            isUrlMerged ? mdiArrowExpandVertical : mdiArrowCollapseVertical
+          "
+          variant="text"
+          @click="isUrlMerged = !isUrlMerged"
+        >
+          {{ isUrlMerged ? 'Split URL' : 'Merge URL' }}
         </VBtn>
       </div>
     </div>
@@ -155,12 +184,23 @@
 </template>
 
 <script lang="ts">
-import { mdiClose, mdiLinkVariant, mdiSend, mdiSync } from '@mdi/js'
+import {
+  mdiAlertCircleOutline,
+  mdiArrowCollapseVertical,
+  mdiArrowExpandVertical,
+  mdiCheck,
+  mdiClose,
+  mdiContentCopy,
+  mdiLinkVariant,
+  mdiSend,
+  mdiSync,
+} from '@mdi/js'
 import { MaybeComputedElementRef, useElementBounding } from '@vueuse/core'
 import { PropType, computed, defineComponent, reactive, ref, watch } from 'vue'
 import { VSelect, VSwitch, VTextarea } from 'vuetify/components'
 import { useTheme } from 'vuetify/framework'
 import bodyProcessors from '../processors'
+import { copyText } from '../utils/clipboard'
 import { BodyAvailableMethods, CommonRequestHeaders } from '../utils/constants'
 import { safeUrlDecode } from '../utils/url-decode'
 
@@ -193,6 +233,22 @@ export default defineComponent({
     const queryInput = ref<InstanceType<typeof VTextarea>>()
     const postEnabledSwitch = ref<InstanceType<typeof VSwitch>>()
     const enctypeSelect = ref<InstanceType<typeof VSelect>>()
+
+    /* One URL field, or Base URL + Params (remembered) */
+    const URL_MERGED_KEY = 'hackbar.urlMerged'
+    const isUrlMerged = ref(false)
+    try {
+      isUrlMerged.value = localStorage.getItem(URL_MERGED_KEY) === 'on'
+    } catch {
+      // Storage unavailable: start with separate fields
+    }
+    watch(isUrlMerged, value => {
+      try {
+        localStorage.setItem(URL_MERGED_KEY, value ? 'on' : 'off')
+      } catch {
+        // The choice then lasts for this panel only
+      }
+    })
 
     /* URL = Base URL + Params */
     const splitUrl = (url: string) => {
@@ -318,11 +374,56 @@ export default defineComponent({
     const decodeUrl = () => {
       // "/" and "?" in the path keep their encoding: decoded they would
       // change the path or start the query string
+      if (isUrlMerged.value) {
+        const url = request.url
+        const index = url.search(/[?#]/)
+        const head = index < 0 ? url : url.slice(0, index)
+        const rest = index < 0 ? '' : url.slice(index)
+        replaceText(
+          getTextarea(urlInput),
+          safeUrlDecode(head, '/?') + safeUrlDecode(rest),
+        )
+        return
+      }
+
       const base = safeUrlDecode(baseUrl.value, '/?')
       const query = safeUrlDecode(queryString.value)
       replaceText(getTextarea(urlInput), base)
       replaceText(getTextarea(queryInput), query)
     }
+
+    /* Copy URL */
+    const copyState = ref<'idle' | 'copied' | 'failed'>('idle')
+    let copyStateTimer: number | undefined
+
+    const copyUrl = async () => {
+      try {
+        // Line breaks (e.g. from Split) are not part of the URL that is sent
+        await copyText(request.url.replace(/[\r\n\t]/g, ''))
+        copyState.value = 'copied'
+      } catch {
+        copyState.value = 'failed'
+      }
+      clearTimeout(copyStateTimer)
+      copyStateTimer = window.setTimeout(() => {
+        copyState.value = 'idle'
+      }, 1500)
+    }
+
+    const copyIcon = computed(
+      () =>
+        ({
+          idle: mdiContentCopy,
+          copied: mdiCheck,
+          failed: mdiAlertCircleOutline,
+        })[copyState.value],
+    )
+    const copyLabel = computed(
+      () =>
+        ({ idle: 'Copy URL', copied: 'Copied', failed: 'Copy failed' })[
+          copyState.value
+        ],
+    )
 
     // A typed "?" starts the query string: continue in the Params field
     const onBaseUrlBeforeInput = (event: InputEvent) => {
@@ -342,6 +443,8 @@ export default defineComponent({
     }
 
     return {
+      mdiArrowCollapseVertical,
+      mdiArrowExpandVertical,
       mdiClose,
       mdiLinkVariant,
       mdiSend,
@@ -358,6 +461,7 @@ export default defineComponent({
       enctypeSelect,
 
       request,
+      isUrlMerged,
       baseUrl,
       queryString,
       isBodyEnabled,
@@ -372,6 +476,9 @@ export default defineComponent({
       onKeydown,
       onBaseUrlBeforeInput,
       decodeUrl,
+      copyUrl,
+      copyIcon,
+      copyLabel,
 
       focus,
     }
