@@ -127,8 +127,8 @@ field executes the request, like the `Send` button next to the URL. Use
 The URL is edited as **Base URL** and **Params** (the query string). Typing `?`
 in Base URL moves to Params, and pasting a full URL into Base URL fills both.
 
-**Merge URL** puts the URL back into one field and **Split URL** separates it
-again (remembered). **Copy URL** copies the whole URL, without the line breaks
+The **Merge URL** switch puts the URL back into one field, and turning it off
+separates it again (remembered). **Copy URL** copies the whole URL, without the line breaks
 that Split adds.
 
 **Decode URL** decodes `%XX` in both fields for reading, but keeps what would
@@ -152,7 +152,7 @@ operations, no editor library is bundled):
 | Delete line               | `Ctrl + Shift + K`                                |
 | Select line               | `Ctrl + L`                                        |
 | Copy / cut the whole line | `Ctrl + C` / `Ctrl + X` with nothing selected     |
-| Toggle word wrap          | `Alt + Z`                                         |
+| Toggle word wrap          | `Alt + Z` or the Word wrap switch                 |
 
 Quotes and brackets are not closed automatically when nothing is selected, so
 payloads such as `id=1'` are typed as is.

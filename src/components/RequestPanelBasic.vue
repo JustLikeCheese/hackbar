@@ -57,15 +57,25 @@
         <VBtn :prepend-icon="copyIcon" variant="text" @click="copyUrl">
           {{ copyLabel }}
         </VBtn>
-        <VBtn
-          :prepend-icon="
-            isUrlMerged ? mdiArrowExpandVertical : mdiArrowCollapseVertical
-          "
-          variant="text"
-          @click="isUrlMerged = !isUrlMerged"
-        >
-          {{ isUrlMerged ? 'Split URL' : 'Merge URL' }}
-        </VBtn>
+        <VSpacer />
+        <div class="d-flex flex-wrap ga-4">
+          <VSwitch
+            v-model="isUrlMerged"
+            class="flex-grow-0"
+            :color="themeName === 'dark' ? 'white' : 'black'"
+            density="compact"
+            label="Merge URL"
+            hide-details
+          />
+          <VSwitch
+            v-model="wordWrap"
+            class="flex-grow-0"
+            :color="themeName === 'dark' ? 'white' : 'black'"
+            density="compact"
+            label="Word wrap"
+            hide-details
+          />
+        </div>
       </div>
     </div>
     <VRow>
@@ -186,8 +196,6 @@
 <script lang="ts">
 import {
   mdiAlertCircleOutline,
-  mdiArrowCollapseVertical,
-  mdiArrowExpandVertical,
   mdiCheck,
   mdiClose,
   mdiContentCopy,
@@ -199,6 +207,7 @@ import { MaybeComputedElementRef, useElementBounding } from '@vueuse/core'
 import { PropType, computed, defineComponent, reactive, ref, watch } from 'vue'
 import { VSelect, VSwitch, VTextarea } from 'vuetify/components'
 import { useTheme } from 'vuetify/framework'
+import { setWordWrap, wordWrapEnabled } from '../plugins/vscode-editing'
 import bodyProcessors from '../processors'
 import { copyText } from '../utils/clipboard'
 import { BodyAvailableMethods, CommonRequestHeaders } from '../utils/constants'
@@ -248,6 +257,11 @@ export default defineComponent({
       } catch {
         // The choice then lasts for this panel only
       }
+    })
+
+    const wordWrap = computed({
+      get: () => wordWrapEnabled.value,
+      set: setWordWrap,
     })
 
     /* URL = Base URL + Params */
@@ -443,8 +457,6 @@ export default defineComponent({
     }
 
     return {
-      mdiArrowCollapseVertical,
-      mdiArrowExpandVertical,
       mdiClose,
       mdiLinkVariant,
       mdiSend,
@@ -462,6 +474,7 @@ export default defineComponent({
 
       request,
       isUrlMerged,
+      wordWrap,
       baseUrl,
       queryString,
       isBodyEnabled,

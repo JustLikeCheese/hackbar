@@ -15,7 +15,7 @@
  * Edits go through document.execCommand so that Ctrl + Z still works.
  */
 
-import { Directive, Plugin } from 'vue'
+import { Directive, Plugin, ref } from 'vue'
 import {
   deleteWordLeftRange,
   deleteWordRightRange,
@@ -43,8 +43,12 @@ const SURROUNDING_PAIRS: Record<string, string> = {
 
 const WORD_WRAP_KEY = 'hackbar.wordWrap'
 
-/** Word wrap on / off for every field, remembered across sessions. */
-function setWordWrap(enabled: boolean) {
+/** Word wrap for every field; toggled by Alt + Z or the Word wrap switch. */
+export const wordWrapEnabled = ref(true)
+
+/** Turns word wrap on / off for every field, remembered across sessions. */
+export function setWordWrap(enabled: boolean) {
+  wordWrapEnabled.value = enabled
   document.documentElement.dataset.wordWrap = enabled ? 'on' : 'off'
   try {
     localStorage.setItem(WORD_WRAP_KEY, enabled ? 'on' : 'off')
@@ -54,7 +58,7 @@ function setWordWrap(enabled: boolean) {
 }
 
 function isWordWrapEnabled() {
-  return document.documentElement.dataset.wordWrap !== 'off'
+  return wordWrapEnabled.value
 }
 
 /** Scrolls a field sideways so that the caret is visible (word wrap off). */
